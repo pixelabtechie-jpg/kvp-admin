@@ -1,0 +1,242 @@
+import { useEffect, useState } from 'react';
+
+// material-ui
+import { Box, Button, IconButton } from '@mui/material';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import AddIcon from '@mui/icons-material/Add';
+
+// project imports
+import MainCard from 'ui-component/cards/MainCard';
+import TableComponent from 'ui-component/TableComponent';
+import ProductForm from './ProductForm';
+import catalogApi from 'api/catalog';
+import ReusableInput from 'ui-component/ReusableInput';
+import ProductDetailsPopup from '../../ui-component/product-form/ProductDetail';
+
+export default function ProductsList() {
+  const [isLoading, setLoading] = useState(true);
+  const [rows, setRows] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [subcategories, setSubcategories] = useState([]);
+  const [brands, setBrands] = useState([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [selectedSubcategoryId, setSelectedSubcategoryId] = useState('');
+  const [selectedBrandId, setSelectedBrandId] = useState('');
+  const [openForm, setOpenForm] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectToViewProduct, setSelectToViewProduct] = useState({})
+  const [showProductDetail, setShowProductDetail] = useState();
+
+  console.log(selectedProduct,"kip")
+  const fetchProducts = async (categoryId = '', subCategoryId = '', brandId = '') => {
+    setLoading(true);
+    try {
+      const response = await catalogApi.getAllProducts(categoryId, subCategoryId, brandId);
+      console.log('Fetched products:', response);
+      // Check if response is already an array or has a data property
+      const productsData = Array.isArray(response) ? response : (response.data || []);
+      console.log('Products data to set:', productsData);
+      setRows(productsData);
+    } catch (error) {
+      console.error('Failed to fetch products', error.message);
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchCategories = async () => {
+    try {
+      const response = await catalogApi.getAllCategories();
+      setCategories(response.data || []);
+    } catch (error) {
+      console.error('Failed to fetch categories', error.message);
+    }
+  };
+
+  const fetchSubcategories = async (categoryId) => {
+    if (!categoryId) {
+      setSubcategories([]);
+      return;
+    }
+    try {
+      const response = await catalogApi.getAllSubcategories(categoryId);
+      setSubcategories(response.data || []);
+    } catch (error) {
+      console.error('Failed to fetch subcategories', error.message);
+      setSubcategories([]);
+    }
+  };
+
+  const fetchBrands = async () => {
+    try {
+      const response = await catalogApi.getAllBrands();
+      setBrands(response.data || []);
+    } catch (error) {
+      console.error('Failed to fetch brands', error.message);
+    }
+  };
+
+  useEffect(() => {
+    fetchCategories();
+    fetchBrands();
+  }, []);
+
+  useEffect(() => {
+    if (selectedCategoryId) {
+      fetchSubcategories(selectedCategoryId);
+    } else {
+      setSubcategories([]);
+      setSelectedSubcategoryId('');
+    }
+  }, [selectedCategoryId]);
+
+  useEffect(() => {
+    fetchProducts(selectedCategoryId, selectedSubcategoryId, selectedBrandId);
+  }, [selectedCategoryId, selectedSubcategoryId, selectedBrandId]);
+
+  const handleAdd = () => {
+    setSelectedProduct(null);
+    setOpenForm(true);
+  };
+
+  const handleEdit = (row) => {
+    setSelectedProduct(row);
+    setOpenForm(true);
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Are you sure you want to delete this product?')) {
+      try {
+        await catalogApi.deleteProduct(id);
+        fetchProducts(selectedCategoryId, selectedSubcategoryId, selectedBrandId);
+      } catch (error) {
+        console.error('Failed to delete product', error);
+        alert('Failed to delete product');
+      }
+    }
+  };
+
+  const handleShowProductDetails = async (product) =>{
+    console.log(product,"lp")
+    setShowProductDetail(true)
+    setSelectToViewProduct(product.row)
+  }
+  const catName = (id) => categories.find((c) => c.id === id)?.name || '-';
+  const brandName = (id) => brands.find((b) => b.id === id)?.name || '-';
+
+  const columns = [
+    {
+      field: 'productTitle',
+      headerName: 'Product Title',
+      flex: 1.5,
+      minWidth: 200
+    },
+    {
+      field: 'categoryId',
+      headerName: 'Category',
+      flex: 1,
+      minWidth: 150,
+    },
+    {
+      field: 'subCategoryId',
+      headerName: 'Subcategory',
+      flex: 1,
+      minWidth: 150
+    },
+    {
+      field: 'brandId',
+      headerName: 'Brand',
+      flex: 1,
+      minWidth: 150,
+    },
+    {
+      field: 'actions',
+      headerName: 'Actions',
+      flex: 0.5,
+      minWidth: 100,
+      sortable: false,
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <IconButton size="small" title="Edit" onClick={() => handleEdit(params.row)}>
+            <EditIcon fontSize="small" />
+          </IconButton>
+          <IconButton size="small" title="Delete" onClick={() => handleDelete(params.row.id)}>
+            <DeleteIcon fontSize="small" />
+          </IconButton>
+        </Box>
+      )
+    }
+  ];
+
+  return (
+    <MainCard title="Products">
+      <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', flex: 1 }}>
+          <Box sx={{ minWidth: 200 }}>
+            <ReusableInput
+              label="Category"
+              name="categoryId"
+              type="select"
+              value={selectedCategoryId}
+              onChange={(value) => setSelectedCategoryId(value)}
+              options={[
+                { value: '', label: 'All Categories' },
+                ...categories.map((category) => ({ value: category.id, label: category.name }))
+              ]}
+            />
+          </Box>
+
+          <Box sx={{ minWidth: 200 }}>
+            <ReusableInput
+              label="Subcategory"
+              name="subCategoryId"
+              type="select"
+              value={selectedSubcategoryId}
+              onChange={(value) => setSelectedSubcategoryId(value)}
+              options={[
+                { value: '', label: 'All Subcategories' },
+                ...subcategories.map((subcategory) => ({ value: subcategory.id, label: subcategory.name }))
+              ]}
+              disabled={!selectedCategoryId}
+            />
+          </Box>
+
+          <Box sx={{ minWidth: 200 }}>
+            <ReusableInput
+              label="Brand"
+              name="brandId"
+              type="select"
+              value={selectedBrandId}
+              onChange={(value) => setSelectedBrandId(value)}
+              options={[
+                { value: '', label: 'All Brands' },
+                ...brands.map((brand) => ({ value: brand.id, label: brand.name }))
+              ]}
+            />
+          </Box>
+        </Box>
+
+        <Button variant="contained" startIcon={<AddIcon />} onClick={handleAdd} sx={{ background: '#cec9d8', color: '#073C54' }}>
+          Add Product
+        </Button>
+      </Box>
+      <TableComponent onRowClick={handleShowProductDetails} filteredRows={rows} columns={columns} tableType="simple" isLoading={isLoading} />
+      <ProductForm
+        open={openForm}
+        onClose={() => setOpenForm(false)}
+        onSuccess={() => fetchProducts(selectedCategoryId, selectedSubcategoryId, selectedBrandId)}
+        initialData={selectedProduct}
+        categories={categories}
+        brands={brands}
+      />
+
+      <ProductDetailsPopup
+        open={showProductDetail}
+        onClose={() => setShowProductDetail(false)}
+        product={selectToViewProduct}
+      />
+    </MainCard>
+  );
+}
