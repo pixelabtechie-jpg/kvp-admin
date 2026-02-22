@@ -78,8 +78,21 @@ export default function HomePageSections() {
     };
 
     const getProductCount = (row) => {
-        const list = Array.isArray(row?.productId) ? row.productId : [];
+        const list = Array.isArray(row?.productIds)
+            ? row.productIds
+            : (Array.isArray(row?.productId) ? row.productId : []);
         return list.length;
+    };
+
+    const getRowFromValueGetterArgs = (...args) => {
+        if (args[1] && typeof args[1] === 'object') {
+            return args[1];
+        }
+        const firstArg = args[0];
+        if (firstArg && typeof firstArg === 'object') {
+            return firstArg.row || firstArg;
+        }
+        return undefined;
     };
 
     const columns = useMemo(() => [
@@ -94,7 +107,7 @@ export default function HomePageSections() {
             headerName: 'Section',
             flex: 0.9,
             minWidth: 180,
-            valueGetter: (params) => getSectionName(params.row)
+            valueGetter: (...args) => getSectionName(getRowFromValueGetterArgs(...args))
         },
         {
             field: 'displayOrder',
@@ -107,7 +120,7 @@ export default function HomePageSections() {
             headerName: 'Products',
             flex: 0.5,
             minWidth: 120,
-            valueGetter: (params) => getProductCount(params.row)
+            valueGetter: (...args) => getProductCount(getRowFromValueGetterArgs(...args))
         },
         {
             field: 'isActive',

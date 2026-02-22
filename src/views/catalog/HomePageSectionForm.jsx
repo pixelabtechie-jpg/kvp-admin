@@ -35,7 +35,7 @@ export default function HomePageSectionForm({
         title: '',
         description: '',
         sectionId: '',
-        productId: [],
+        productIds: [],
         displayOrder: 0,
         isActive: true
     });
@@ -115,7 +115,9 @@ export default function HomePageSectionForm({
                 title: initialData.title || '',
                 description: initialData.description || '',
                 sectionId: initialData.section?.id || initialData.sectionId || '',
-                productId: Array.isArray(initialData.productId) ? initialData.productId : [],
+                productIds: Array.isArray(initialData.productIds)
+                    ? initialData.productIds
+                    : (Array.isArray(initialData.productId) ? initialData.productId : []),
                 displayOrder: Number(initialData.displayOrder ?? 0),
                 isActive: Boolean(initialData.isActive)
             });
@@ -124,7 +126,7 @@ export default function HomePageSectionForm({
                 title: '',
                 description: '',
                 sectionId: '',
-                productId: [],
+                productIds: [],
                 displayOrder: 0,
                 isActive: true
             });
@@ -164,13 +166,13 @@ export default function HomePageSectionForm({
             alert('Please select a product');
             return;
         }
-        if (formData.productId.includes(selectedProductId)) {
+        if (formData.productIds.includes(selectedProductId)) {
             alert('Product already added');
             return;
         }
         setFormData((prev) => ({
             ...prev,
-            productId: [...prev.productId, selectedProductId]
+            productIds: [...prev.productIds, selectedProductId]
         }));
         const selectedLabel = productOptions.find((option) => option.value === selectedProductId)?.label;
         if (selectedLabel) {
@@ -185,7 +187,7 @@ export default function HomePageSectionForm({
     const handleRemoveProduct = (productId) => {
         setFormData((prev) => ({
             ...prev,
-            productId: prev.productId.filter((id) => id !== productId)
+            productIds: prev.productIds.filter((id) => id !== productId)
         }));
     };
 
@@ -198,7 +200,7 @@ export default function HomePageSectionForm({
         return {
             title: formData.title,
             description: formData.description,
-            productId: formData.productId,
+            productIds: formData.productIds,
             section: selectedSection
                 ? {
                     id: selectedSection.id,
@@ -370,9 +372,9 @@ export default function HomePageSectionForm({
                                 Add Product
                             </Button>
                         </Box>
-                        {formData.productId.length > 0 && (
+                        {formData.productIds.length > 0 && (
                             <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                                {formData.productId.map((productId) => (
+                                {formData.productIds.map((productId) => (
                                     <Chip
                                         key={productId}
                                         label={getProductLabel(productId)}
