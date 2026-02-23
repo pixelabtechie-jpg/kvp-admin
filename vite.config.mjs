@@ -81,9 +81,7 @@ export default defineConfig(({ mode }) => {
       react({
         // Enable React optimization
         babel: {
-          plugins: isProduction ? [
-            ['babel-plugin-transform-remove-console', { exclude: ['error'] }]
-          ] : []
+          plugins: []
         }
       }), 
       jsconfigPaths()
