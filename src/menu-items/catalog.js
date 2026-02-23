@@ -1,7 +1,7 @@
-import { IconCategory, IconBuildingStore, IconShoppingCart, IconList, IconBarcode } from '@tabler/icons-react';
+import { IconCategory, IconBuildingStore, IconShoppingCart, IconList, IconBarcode, IconPhoto } from '@tabler/icons-react';
 
 // constant
-const icons = { IconCategory, IconBuildingStore, IconShoppingCart, IconList, IconBarcode };
+const icons = { IconCategory, IconBuildingStore, IconShoppingCart, IconList, IconBarcode, IconPhoto };
 
 // ==============================|| CATALOG MENU ITEMS ||============================== //
 
@@ -48,6 +48,14 @@ const catalog = {
             type: 'item',
             url: '/catalog/homepage-sections',
             icon: icons.IconList,
+            breadcrumbs: false
+        },
+        {
+            id: 'banners',
+            title: 'Banners',
+            type: 'item',
+            url: '/catalog/banners',
+            icon: icons.IconPhoto,
             breadcrumbs: false
         },
         {
