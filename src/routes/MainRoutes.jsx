@@ -12,6 +12,7 @@ const Categories = Loadable(lazy(() => import('views/catalog/Categories')));
 const Subcategories = Loadable(lazy(() => import('views/catalog/Subcategories')));
 const Sections = Loadable(lazy(() => import('views/catalog/Sections')));
 const HomePageSections = Loadable(lazy(() => import('views/catalog/HomePageSections')));
+const Banners = Loadable(lazy(() => import('views/catalog/Banners')));
 const Brands = Loadable(lazy(() => import('views/catalog/Brands')));
 const Attributes = Loadable(lazy(() => import('views/catalog/Attribute')));
 const AttributeSets = Loadable(lazy(() => import('views/catalog/AttributeSets')));
@@ -59,6 +60,10 @@ const MainRoutes = {
         {
           path: 'homepage-sections',
           element: <HomePageSections />
+        },
+        {
+          path: 'banners',
+          element: <Banners />
         },
         {
           path: 'brands',

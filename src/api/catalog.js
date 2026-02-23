@@ -87,6 +87,28 @@ const catalogApi = {
         return response.data;
     },
 
+    // Banners
+    getAllBanners: async () => {
+        const response = await axiosServices.get('/api/banners');
+        return response.data;
+    },
+    getBannerById: async (id) => {
+        const response = await axiosServices.get(`/api/banners/${id}`);
+        return response.data;
+    },
+    createBanner: async (data) => {
+        const response = await axiosServices.post('/api/banners', data);
+        return response.data;
+    },
+    updateBanner: async (id, data) => {
+        const response = await axiosServices.put(`/api/banners/${id}`, data);
+        return response.data;
+    },
+    deleteBanner: async (id) => {
+        const response = await axiosServices.delete(`/api/banners/${id}`);
+        return response.data;
+    },
+
     // Brands
     getAllBrands: async () => {
         const response = await axiosServices.get('/api/catalog/brands');
