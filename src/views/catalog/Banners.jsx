@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 // material-ui
-import { Box, Button, IconButton, Chip } from '@mui/material';
+import { Box, Button, IconButton, Chip, Grid, Card, CardMedia, CardContent, Typography, CardActions } from '@mui/material';
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from "@mui/icons-material/Add";
@@ -125,12 +125,121 @@ export default function Banners() {
                     Add Banner
                 </Button>
             </Box>
-            <TableComponent
-                filteredRows={rows}
-                columns={columns}
-                tableType="simple"
-                isLoading={isLoading}
-            />
+            <Grid container spacing={3}>
+                {rows.map((banner) => (
+                    <Grid
+                        item
+                        key={banner.id}
+                        xs={12}
+                        sm={6}
+                        md={4}
+                        lg={3}
+                        sx={{ display: "flex" }}
+                    >
+                        <Card
+                            sx={{
+                                width: "100%",
+                                display: "flex",
+                                flexDirection: "column",
+                                borderRadius: 4,
+                                overflow: "hidden",
+                                transition: "all 0.3s ease",
+                                boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
+                                "&:hover": {
+                                    transform: "translateY(-6px)",
+                                    boxShadow: "0 12px 28px rgba(0,0,0,0.12)"
+                                }
+                            }}
+                        >
+                            {/* Image */}
+                            <Box sx={{ position: "relative" }}>
+                                <CardMedia
+                                    component="img"
+                                    image={
+                                        banner.imageUrls?.length > 0
+                                            ? banner.imageUrls[0]
+                                            : ""
+                                    }
+                                    alt={banner.title}
+                                    sx={{
+                                        height: 200,
+                                        width: '100%',
+                                        objectFit: "contain"
+                                    }}
+                                />
+
+                                {/* Status Chip on Image */}
+                                <Chip
+                                    label={banner.isActive ? "Active" : "Inactive"}
+                                    size="small"
+                                    color={banner.isActive ? "success" : "default"}
+                                    sx={{
+                                        position: "absolute",
+                                        top: 12,
+                                        right: 12,
+                                        backdropFilter: "blur(6px)"
+                                    }}
+                                />
+                            </Box>
+
+                            {/* Content */}
+                            <CardContent sx={{ flexGrow: 1 }}>
+                                <Typography
+                                    variant="h6"
+                                    sx={{
+                                        fontWeight: 600,
+                                        mb: 1,
+                                        overflow: "hidden",
+                                        textOverflow: "ellipsis",
+                                        whiteSpace: "normal"
+                                    }}
+                                >
+                                    {banner.title}
+                                </Typography>
+
+                                <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                    sx={{
+                                        display: "-webkit-box",
+                                        WebkitLineClamp: 2,
+                                        WebkitBoxOrient: "vertical",
+                                        overflow: "hidden"
+                                    }}
+                                >
+                                    {banner.description}
+                                </Typography>
+                            </CardContent>
+
+                            {/* Actions */}
+                            <CardActions
+                                sx={{
+                                    px: 2,
+                                    pb: 2,
+                                    justifyContent: "space-between"
+                                }}
+                            >
+                                <Button
+                                    size="small"
+                                    startIcon={<EditIcon />}
+                                    onClick={() => handleEdit(banner)}
+                                >
+                                    Edit
+                                </Button>
+
+                                <Button
+                                    size="small"
+                                    color="error"
+                                    startIcon={<DeleteIcon />}
+                                    onClick={() => handleDelete(banner.id)}
+                                >
+                                    Delete
+                                </Button>
+                            </CardActions>
+                        </Card>
+                    </Grid>
+                ))}
+            </Grid>
             <BannerForm
                 open={openForm}
                 onClose={() => setOpenForm(false)}

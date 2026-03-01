@@ -4,10 +4,9 @@ import axiosServices from '../utils/axios';
 const backendUrl = 'https://kvptex.pixelabtech.com/service';
 
 const catalogApi = {
-    // Banner image upload
-    uploadBannerImage: async (base64String) => {
-        // POST to /api/master-images/upload with { file: <base64 string> }
-        const response = await axiosServices.post('/api/master-images/upload', { file: base64String });
+    //  image upload
+    uploadImage: async (data, config = {}) => {
+        const response = await axios.post(`${backendUrl}/api/master-images/upload`,data, config);
         return response.data;
     },
     // Categories
