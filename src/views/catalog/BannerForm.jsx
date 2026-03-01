@@ -13,6 +13,7 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import ReusableInput from "../../ui-component/ReusableInput";
 import catalogApi from "../../api/catalog";
+import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 
 const Transition = React.forwardRef((props, ref) => (
     <Slide direction="up" ref={ref} {...props} />
@@ -101,6 +102,43 @@ export default function BannerForm({ open, onClose, onSuccess, initialData }) {
         }
     };
 
+    // Add this function to handle file upload
+    const handleBannerImageUpload = async (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        // Convert file to base64
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            const base64String = e.target.result.split(',')[1]; // Remove data:image/...;base64,
+            try {
+                const response = await catalogApi.uploadBannerImage(base64String);
+                // Try to get the URL from response (adjust if API returns differently)
+                const url = response?.data?.url || response?.url || response?.data || response;
+                if (url) {
+                    // Insert the new URL into the first empty imageUrls field, or append
+                    setFormData((prev) => {
+                        const urls = [...prev.imageUrls];
+                        const emptyIdx = urls.findIndex((u) => !u.trim());
+                        if (emptyIdx !== -1) {
+                            urls[emptyIdx] = url;
+                        } else {
+                            urls.push(url);
+                        }
+                        return { ...prev, imageUrls: urls };
+                    });
+                    alert('Image uploaded successfully!');
+                } else {
+                    alert('Upload succeeded but no URL returned.');
+                }
+            } catch (err) {
+                alert('Failed to upload image.');
+            }
+        };
+        reader.readAsDataURL(file);
+        // Reset file input
+        event.target.value = '';
+    };
+
     return (
         <Dialog
             open={open}
@@ -145,6 +183,21 @@ export default function BannerForm({ open, onClose, onSuccess, initialData }) {
                         <Typography variant="subtitle1" sx={{ mb: 1 }}>
                             Image URLs
                         </Typography>
+                        <Button
+                            variant="contained"
+                            component="label"
+                            startIcon={<CloudUploadIcon />}
+                            size="small"
+                            sx={{ mb: 1, background: '#5e35b1', '&:hover': { background: '#4527a0' } }}
+                        >
+                            Upload Image
+                            <input
+                                type="file"
+                                hidden
+                                accept="image/*"
+                                onChange={handleBannerImageUpload}
+                            />
+                        </Button>
                         {formData.imageUrls.map((url, index) => (
                             <Grid container spacing={1} key={index} sx={{ mb: 1 }}>
                                 <Grid item xs={10}>
