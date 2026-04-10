@@ -1,0 +1,15 @@
+{
+  "apps": [
+    {
+      "name": "Ecom-Admin",
+      "script": "npm",
+      "args": "start",
+      "exec_mode": "fork",
+      "instances": "1",
+      "log_type": "json",
+      "disable_logs": false,
+      "out_file": "/var/log/ecom/ecom-user-out.log",
+      "err_file": "/var/log/ecom/ecom-user-error.log"
+    }
+  ]
+}
