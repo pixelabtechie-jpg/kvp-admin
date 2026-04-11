@@ -35,6 +35,7 @@ export default defineConfig(({ mode }) => {
     preview: {
       host: true,
       open: false,
+	    port: 3001,
       allowedHosts: [
         'kvptex.pixelabtech.com',
         'localhost',
