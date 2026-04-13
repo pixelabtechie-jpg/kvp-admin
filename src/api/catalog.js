@@ -190,6 +190,11 @@ const catalogApi = {
         return response.data;
     },
 
+     updateBulkSkus: async ( productId,data) => {
+        const response = await axiosServices.put(`/api/catalog/products/${productId}/skus/bulk`, data);
+        return response.data;
+    },
+
      uploadImageForSku: async (skuId, data, config = {}) => {
         console.log([...data.entries()], 'popp');
         console.log(data.get("image"), "immmmmm");
