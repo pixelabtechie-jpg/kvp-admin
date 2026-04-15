@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 // material-ui
-import { Box, Button, IconButton } from '@mui/material';
+import { Box, Button, Chip, IconButton } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
@@ -123,6 +123,25 @@ export default function ProductsList() {
     setShowProductDetail(true)
     setSelectToViewProduct(product.row)
   }
+
+  const handleToggleStatus = async (row) => {
+  try {
+    const updatedStatus =
+      row.status === "Active" ? "InActive" : "Active";
+    row.status = updatedStatus; 
+    const payload = row
+
+    await catalogApi.updateProduct(row.id, payload);
+
+    // 🔥 Refresh table
+    fetchProducts(selectedCategoryId, selectedSubcategoryId, selectedBrandId);
+
+  } catch (error) {
+    console.error("Status update failed", error);
+    alert("Failed to update status");
+  }
+};
+
   const catName = (id) => categories.find((c) => c.id === id)?.name || '-';
   const brandName = (id) => brands.find((b) => b.id === id)?.name || '-';
 
@@ -134,23 +153,38 @@ export default function ProductsList() {
       minWidth: 200
     },
     {
-      field: 'categoryId',
+      field: 'categoryName',
       headerName: 'Category',
       flex: 1,
       minWidth: 150,
     },
     {
-      field: 'subCategoryId',
+      field: 'subCategoryName',
       headerName: 'Subcategory',
       flex: 1,
       minWidth: 150
     },
     {
-      field: 'brandId',
+      field: 'brandName',
       headerName: 'Brand',
       flex: 1,
       minWidth: 150,
     },
+     {
+  field: 'status',
+  headerName: 'Status',
+  flex: 1,
+  minWidth: 150,
+  renderCell: (params) => (
+    <Chip
+      size="small"
+      label={params.value}
+      color={params.value === 'Active' ? 'success' : 'error'}
+      clickable
+      onClick={() => handleToggleStatus(params.row)}
+    />
+  )
+},
     {
       field: 'actions',
       headerName: 'Actions',
