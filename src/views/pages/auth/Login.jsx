@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 // material-ui
 import Divider from '@mui/material/Divider';
@@ -11,12 +11,21 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import AuthLogin from './AuthLogin';
 import Logo from 'ui-component/Logo';
 import AuthCardWrapper from './AuthCardWrapper';
+import { useEffect } from 'react';
 
 // ================================|| AUTH - LOGIN ||================================ //
 
 export default function Login() {
   const matchDownSM = useMediaQuery((theme) => theme.breakpoints.down('md'));
 
+const navigate = useNavigate();
+
+useEffect(() => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    navigate('/');
+  }
+}, []);
   return (
     <AuthCardWrapper>
       <Grid container spacing={2} alignItems="center" justifyContent="center" display='flex' flexDirection={'column'} height={{xs: '80vh'}}>

@@ -167,7 +167,7 @@ export default function Dashboard() {
             </Typography>
 
             <Typography variant="subtitle1" color="text.secondary">
-              Good morning, Anuragh! Here's your ecom summary.
+              Good morning! Here's your ecom summary.
             </Typography>
           </Box>
 
