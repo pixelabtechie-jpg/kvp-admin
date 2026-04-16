@@ -80,9 +80,11 @@ export default function SubcategoryForm({ open, onClose, onSuccess, initialData,
             if (initialData?.id) {
                 // Update existing subcategory
                 await catalogApi.updateSubcategory(formData.categoryId, initialData.id, formData);
+                alert('Subcategory updated successfully!');
             } else {
                 // Create new subcategory
                 await catalogApi.createSubcategory(formData.categoryId, formData);
+                alert('Subcategory created successfully!');
             }
             onSuccess();
             onClose();

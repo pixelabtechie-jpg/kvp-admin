@@ -62,6 +62,7 @@ export default function HomePageSections() {
             try {
                 await catalogApi.deleteHomePageSection(id);
                 fetchHomePageSections();
+                alert('Homepage section deleted successfully!');
             } catch (error) {
                 console.error('Failed to delete homepage section', error);
                 alert('Failed to delete homepage section');

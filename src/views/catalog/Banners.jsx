@@ -50,6 +50,7 @@ export default function Banners() {
             try {
                 await catalogApi.deleteBanner(id);
                 fetchBanners();
+                alert("Banner deleted successfully!");
             } catch (error) {
                 console.error("Failed to delete banner", error);
                 alert("Failed to delete banner");

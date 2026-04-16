@@ -50,6 +50,7 @@ export default function Sections() {
             try {
                 await catalogApi.deleteSection(id);
                 fetchSections();
+                alert('Section deleted successfully!');
             } catch (error) {
                 console.error('Failed to delete section', error);
                 alert('Failed to delete section');

@@ -103,7 +103,7 @@ export default function ProductsList() {
 
   const handleEdit = (row) => {
     setSelectedProduct(row);
-    setOpenForm(true);
+    // setOpenForm(true);
   };
 
   const handleDelete = async (id) => {
@@ -111,11 +111,13 @@ export default function ProductsList() {
       try {
         await catalogApi.deleteProduct(id);
         fetchProducts(selectedCategoryId, selectedSubcategoryId, selectedBrandId);
+        alert('Product deleted successfully!');
       } catch (error) {
         console.error('Failed to delete product', error);
         alert('Failed to delete product');
       }
     }
+    setOpenForm(false);
   };
 
   const handleShowProductDetails = async (product) =>{
@@ -132,6 +134,7 @@ export default function ProductsList() {
     const payload = row
 
     await catalogApi.updateProduct(row.id, payload);
+    alert(`Product status updated to ${updatedStatus}!`);
 
     // 🔥 Refresh table
     fetchProducts(selectedCategoryId, selectedSubcategoryId, selectedBrandId);
