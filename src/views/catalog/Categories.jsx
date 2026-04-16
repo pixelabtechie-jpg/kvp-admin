@@ -53,6 +53,7 @@ export default function Categories() {
             try {
                 await catalogApi.deleteCategory(id);
                 fetchCategories();
+                alert("Category deleted successfully!");
             } catch (error) {
                 console.error("Failed to delete category", error);
                 alert("Failed to delete category");

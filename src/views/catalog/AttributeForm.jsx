@@ -86,9 +86,11 @@ export default function AttributeForm({ open, onClose, onSuccess, initialData })
       if (initialData?.id) {
         // Update existing attribute
         await catalogApi.updateAttribute(initialData.id, formData);
+        alert('Attribute updated successfully!');
       } else {
         // Create new attribute
         await catalogApi.createAttribute(formData);
+        alert('Attribute created successfully!');
       }
       onSuccess();
       onClose();

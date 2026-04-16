@@ -578,6 +578,32 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
     setExpandedAttribute(prev => prev === attributeId ? null : attributeId);
   }, []);
 
+  const generateSkuTimeSuffix = useCallback((seed = 0) => {
+    const now = new Date();
+    const datePart = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+      String(now.getHours()).padStart(2, '0'),
+      String(now.getMinutes()).padStart(2, '0'),
+      String(now.getSeconds()).padStart(2, '0'),
+      String(now.getMilliseconds()).padStart(3, '0')
+    ].join('');
+
+    const randomBuffer = new Uint32Array(1);
+    if (globalThis.crypto?.getRandomValues) {
+      globalThis.crypto.getRandomValues(randomBuffer);
+    } else {
+      randomBuffer[0] = Math.floor(Math.random() * 0xffffffff);
+    }
+
+    const timePart = Number(datePart).toString(36).toUpperCase();
+    const randomPart = randomBuffer[0].toString(36).toUpperCase().padStart(7, '0');
+    const seedPart = seed.toString(36).toUpperCase().padStart(2, '0');
+
+    return `${timePart}${randomPart}${seedPart}`;
+  }, []);
+
   const generateVariants = useCallback(() => {
     // Filter attributes that have values
     const activeAttributes = attributes.filter(attr => attr.values && attr.values.length > 0);
@@ -615,7 +641,7 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
 
     const attributeCombinations = generateCombinations(valueArrays);
     
-    const newVariants = attributeCombinations.map(combo => {
+    const newVariants = attributeCombinations.map((combo, index) => {
       // Try to find existing variant with same combination
       const existingVariant = variants.find(v => 
         Object.keys(combo).every(key => v.attributes[key] === combo[key])
@@ -635,10 +661,11 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
         formData.categoryId?.replace(/[^a-zA-Z0-9]/g, '').substring(0, 2).toUpperCase() || 'CA',
         formData.brandId?.replace(/[^a-zA-Z0-9]/g, '').substring(0, 2).toUpperCase() || 'BR'
       ].join('-');
+      const uniqueSuffix = generateSkuTimeSuffix(index);
       
       const variantSku = skuParts.length > 0 
-        ? `${formData.sku || 'PROD'}-${prefix}-${skuParts.join('-')}`
-        : `${formData.sku || 'PROD'}-`;
+        ? `${formData.sku || 'PROD'}-${prefix}-${skuParts.join('-')}-${uniqueSuffix}`
+        : `${formData.sku || 'PROD'}-${prefix}-${uniqueSuffix}`;
       
       return {
         sku: variantSku,
@@ -651,7 +678,7 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
     });
     
     setVariants(newVariants);
-  }, [attributes, formData.sku, formData.basePrice, variants]);
+  }, [attributes, formData.basePrice, formData.brandId, formData.categoryId, formData.productTitle, formData.sku, generateSkuTimeSuffix, variants]);
 
   // Optimized variant change handler
   const handleVariantChange = useCallback((index, field, value) => {
@@ -794,6 +821,7 @@ const buildSkuPayload = ({ variants, attributes, productId }) => {
         await catalogApi.uploadImageForSku(createdSku.id, formData);
       }
     }
+    alert(initialData?.id ? 'Product updated successfully!' : 'Product created successfully!');
     onSuccess();
     onClose();
   } catch (error) {

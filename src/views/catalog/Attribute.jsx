@@ -53,6 +53,7 @@ export default function Attributes() {
             try {
                 await catalogApi.deleteAttribute(id);
                 fetchAttributes();
+                alert("Attribute deleted successfully!");
             } catch (error) {
                 console.error("Failed to delete attribute", error);
                 alert("Failed to delete attribute");

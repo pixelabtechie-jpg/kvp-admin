@@ -51,6 +51,7 @@ export default function Brands() {
             try {
                 await catalogApi.deleteBrand(id);
                 fetchBrands();
+                alert("Brand deleted successfully!");
             } catch (error) {
                 console.error("Failed to delete brand", error);
                 alert("Failed to delete brand");

@@ -68,6 +68,7 @@ export default function Subcategories() {
         if (window.confirm("Are you sure you want to delete this subcategory?")) {
             try {
                 await catalogApi.deleteSubcategory(selectedCategoryId, id);
+                alert('Subcategory deleted successfully!');
                 fetchSubcategories(selectedCategoryId);
             } catch (error) {
                 console.error("Failed to delete subcategory", error);
