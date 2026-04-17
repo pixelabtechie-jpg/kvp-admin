@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   Box,
   Typography,
@@ -8,6 +8,9 @@ import {
   Avatar,
   Stack,
   Button,
+  IconButton,
+  Tooltip,
+  CircularProgress,
 } from "@mui/material";
 
 import {
@@ -16,7 +19,7 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
+  Tooltip as RechartsTooltip,
   ResponsiveContainer,
   BarChart,
   Bar,
@@ -30,7 +33,9 @@ import AttachMoneyOutlinedIcon from "@mui/icons-material/AttachMoneyOutlined";
 import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import SimCardOutlinedIcon from "@mui/icons-material/SimCardOutlined";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import MainCard from 'ui-component/cards/MainCard';
+import { dashboardApi } from "../../../api";
 
 
 // ==============================|| STATIC DATA ||============================== //
@@ -43,13 +48,6 @@ const salesData = [
   { name: "May", revenue: 1890, orders: 480 },
   { name: "Jun", revenue: 2390, orders: 380 },
   { name: "Jul", revenue: 3490, orders: 430 },
-];
-
-const categoryData = [
-  { name: "Shirts", value: 400 },
-  { name: "Jeans", value: 300 },
-  { name: "Jackets", value: 200 },
-  { name: "Accessories", value: 278 },
 ];
 
 const COLORS = ["#FF4000", "#FF9705", "#2196F3", "#4CAF50"];
@@ -104,6 +102,7 @@ const StatCard = ({ title, value, percentage, icon, color }) => {
               width: 56,
               height: 56,
               borderRadius: "12px",
+              mx: 2
             }}
           >
             {icon}
@@ -130,7 +129,7 @@ const StatCard = ({ title, value, percentage, icon, color }) => {
           </Typography>
 
           <Typography variant="body2" color="text.secondary">
-            Since last month
+            Since 
           </Typography>
         </Stack>
       </CardContent>
@@ -141,6 +140,26 @@ const StatCard = ({ title, value, percentage, icon, color }) => {
 // ==============================|| DASHBOARD ||============================== //
 
 export default function Dashboard() {
+
+  const [dashboardStats, setDashboardStats] = React.useState(null);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
+
+  const getDashboardStats = async () => {
+    setIsRefreshing(true);
+    try {
+      const res = await dashboardApi.getDashboardStats();
+      const next = res?.data ?? res ?? null;
+      setDashboardStats(next);
+    } catch (error) {
+      console.error("Failed to fetch dashboard stats", error);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }
+
+  useEffect(() => {
+    getDashboardStats();
+  }, []);
   return (
     <MainCard>
       <Box
@@ -171,29 +190,47 @@ export default function Dashboard() {
             </Typography>
           </Box>
 
-          <Button
-            variant="contained"
-            startIcon={<SimCardOutlinedIcon />}
-            sx={{
-              background:
-                "linear-gradient(90deg, #FF4000 0%, #FF9705 100%)",
-              borderRadius: "12px",
-              textTransform: "none",
-              fontWeight: 700,
-              boxShadow: "0 4px 15px rgba(255,64,0,0.3)",
-            }}
-          >
-            Export Report
-          </Button>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Tooltip title="Refresh">
+              <span>
+                <IconButton
+                  onClick={getDashboardStats}
+                  disabled={isRefreshing}
+                  sx={{
+                    borderRadius: "12px",
+                    border: "1px solid rgba(0,0,0,0.08)",
+                    bgcolor: "#fff",
+                  }}
+                >
+                  {isRefreshing ? <CircularProgress size={20} /> : <RefreshRoundedIcon />}
+                </IconButton>
+              </span>
+            </Tooltip>
+
+            <Button
+              variant="contained"
+              startIcon={<SimCardOutlinedIcon />}
+              sx={{
+                background:
+                  "linear-gradient(90deg, #FF4000 0%, #FF9705 100%)",
+                borderRadius: "12px",
+                textTransform: "none",
+                fontWeight: 700,
+                boxShadow: "0 4px 15px rgba(255,64,0,0.3)",
+              }}
+            >
+              Export Report
+            </Button>
+          </Stack>
         </Stack>
 
         {/* CONTENT */}
-        <Grid container spacing={{ xs: 2, sm: 3, md: 3 }}>
+        <Grid container spacing={{ xs: 2, sm: 3, md: 3 }} sx={{py:2}}>
           {/* STAT CARDS */}
           <Grid item xs={12} sm={6} md={6}>
             <StatCard
               title="Active Products"
-              value="1,452"
+              value={dashboardStats?.activeProducts}
               percentage={8.1}
               icon={<LocalMallOutlinedIcon />}
               color="primary"
@@ -203,7 +240,7 @@ export default function Dashboard() {
           <Grid item xs={12} sm={6} md={3}>
             <StatCard
               title="Total Revenue"
-              value="$45,892"
+              value={dashboardStats?.totalRevenue}
               percentage={12.5}
               icon={<AttachMoneyOutlinedIcon />}
               color="success"
@@ -212,8 +249,8 @@ export default function Dashboard() {
 
           <Grid item xs={12} sm={6} md={3}>
             <StatCard
-              title="New Customers"
-              value="315"
+              title="Total Users"
+              value={dashboardStats?.userCount}
               percentage={-2.4}
               icon={<GroupOutlinedIcon />}
               color="info"
@@ -223,7 +260,7 @@ export default function Dashboard() {
           <Grid item xs={12} sm={6} md={3}>
             <StatCard
               title="Total Orders"
-              value="981"
+              value={dashboardStats?.totalOrders}
               percentage={5.7}
               icon={<SimCardOutlinedIcon />}
               color="warning"
@@ -274,7 +311,7 @@ export default function Dashboard() {
                         vertical={false}
                       />
 
-                      <Tooltip />
+                      <RechartsTooltip />
                       <Legend />
 
                       <Area
@@ -311,24 +348,24 @@ export default function Dashboard() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       layout="vertical"
-                      data={categoryData}
+                      data={dashboardStats?.salesByCategory || []}
                     >
                       <CartesianGrid horizontal={false} />
 
                       <XAxis type="number" axisLine={false} tickLine={false} />
 
                       <YAxis
-                        dataKey="name"
+                        dataKey="categoryName"
                         type="category"
                         axisLine={false}
                         tickLine={false}
                         width={80}
                       />
 
-                      <Tooltip />
+                      <RechartsTooltip />
 
-                      <Bar dataKey="value" radius={[0, 10, 10, 0]}>
-                        {categoryData.map((entry, index) => (
+                      <Bar dataKey="totalSales" radius={[0, 10, 10, 0]}>
+                        {dashboardStats?.salesByCategory?.map((entry, index) => (
                           <Cell
                             key={index}
                             fill={COLORS[index % COLORS.length]}

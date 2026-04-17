@@ -145,6 +145,10 @@ const catalogApi = {
         const response = await axiosServices.get(url);
         return response.data;
     },
+    getProductById: async (id) => {
+        const response = await axiosServices.get(`/api/catalog/products/${id}`);
+        return response.data;
+    },
     createProduct: async (subCategoryId, brandId, data) => {
         const response = await axiosServices.post(`/api/catalog/subcategories/${subCategoryId}/brands/${brandId}/products`, data);
         return response.data;
@@ -257,5 +261,6 @@ const catalogApi = {
     },
 
 };
+
 
 export default catalogApi;

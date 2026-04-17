@@ -1,8 +1,7 @@
-import React from "react";
 import { Box, IconButton, Typography } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 
-export default function SkuImageUpload({ images, onChange, disabled }) {
+export default function SkuImageUpload({ images, onChange, disabled, existingImages = [] }) {
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files || []);
     onChange([...images, ...files]);
@@ -22,6 +21,28 @@ export default function SkuImageUpload({ images, onChange, disabled }) {
         onChange={handleFileChange}
         disabled={disabled}
       />
+
+      {existingImages.length > 0 && (
+        <Box sx={{ display: "flex", gap: 1, mt: 1, flexWrap: "wrap" }}>
+          {existingImages.map((img, index) => {
+            const url = typeof img === "string" ? img : img?.url;
+            const key = typeof img === "string" ? `${img}-${index}` : (img?.id || `${img?.url}-${index}`);
+            if (!url) return null;
+
+            return (
+              <Box key={key} sx={{ position: "relative" }}>
+                <img
+                  src={url}
+                  alt=""
+                  width={60}
+                  height={60}
+                  style={{ objectFit: "cover", borderRadius: 4 }}
+                />
+              </Box>
+            );
+          })}
+        </Box>
+      )}
 
       <Box sx={{ display: "flex", gap: 1, mt: 1, flexWrap: "wrap" }}>
         {images.map((file, index) => (
@@ -46,7 +67,7 @@ export default function SkuImageUpload({ images, onChange, disabled }) {
 
       {images.length === 0 && (
         <Typography variant="caption" color="text.secondary">
-          Upload variant-specific images
+          {existingImages.length > 0 ? "Upload more images" : "Upload variant-specific images"}
         </Typography>
       )}
     </Box>

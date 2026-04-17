@@ -194,9 +194,7 @@ const VariantRow = React.memo(({
   // Use refs to track inputs
   const skuRef = useRef(null);
   const priceRef = useRef(null);
-  const salePriceRef = useRef(null);
   const stockRef = useRef(null);
-  const colorRef = useRef(null);
   
   // Handlers with stable references
   const handleChange = useCallback((field, value) => {
@@ -305,9 +303,10 @@ const VariantRow = React.memo(({
           disabled={loading}
         />
       </TableCell>
-      <TableCell>
+<TableCell>
   <SkuImageUpload
     images={variant.images || []}
+    existingImages={variant.existingImages || []}
     disabled={loading}
     onChange={(files) =>
       handleChange("images", files)
@@ -339,8 +338,8 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
     brandId: '',
     description: '',
     isPrice: '',
-    status:true
-    // sku: ''
+    sku: '',
+    status: true
   });
   
   const [subcategories, setSubcategories] = useState([]);
@@ -414,15 +413,20 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
 
   useEffect(() => {
     if (initialData) {
+      const normalizedStatus =
+        typeof initialData.status === 'string'
+          ? initialData.status.toLowerCase() === 'active'
+          : Boolean(initialData.status);
+
       setFormData({
         productTitle: initialData.productTitle || initialData.name || '',
         categoryId: initialData.categoryId || '',
         subCategoryId: initialData.subCategoryId || '',
         brandId: initialData.brandId || 'e7854774-542f-4c9d-9b66-d8f9ffc7d77a',
         description: initialData.description || '',
-        basePrice: initialData.basePrice || '',
         sku: initialData.sku || '',
-        status: initialData.status || false
+        isPrice: initialData.isPrice ?? initialData.basePrice ?? '',
+        status: normalizedStatus
       });
       
       if (initialData.attributes) {
@@ -445,8 +449,8 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
         subCategoryId: '',
         brandId: 'e7854774-542f-4c9d-9b66-d8f9ffc7d77a',
         description: '',
-        basePrice: '',
         sku: '',
+        isPrice: '',
         status: true
       });
       setAttributes([]);
@@ -454,7 +458,6 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
       setSelectedAttributeIds([]);
       attributeInputValues.current = {};
     }
-    console.log(formData,'ooo')
   }, [initialData, open]);
 
   useEffect(() => {
@@ -476,18 +479,30 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
         // Add inputValue from ref if it exists
         inputValue: attributeInputValues.current[attr.id] || ''
       }));
-      setAttributes(selectedAttrs);
+      setAttributes((prev) => {
+        const prevMap = new Map((prev || []).map((a) => [a.id, a]));
+        return selectedAttrs.map((attr) => ({
+          ...attr,
+          values: prevMap.get(attr.id)?.values || [],
+          inputValue: attributeInputValues.current[attr.id] || prevMap.get(attr.id)?.inputValue || ''
+        }));
+      });
     } else if (selectedAttributeIds.length === 0) {
       setAttributes([]);
-      setVariants([{
-        sku: formData.sku || '',
-        price: parseFloat(formData.basePrice) || 0,
-        stock: 0,
-        // salePrice: '',
-        attributes: {},
-        variantName: 'Default',
-        hexCode:''
-      }]);
+      setVariants((prev) => {
+        if (Array.isArray(prev) && prev.length > 0) return prev;
+        return [{
+          sku: formData.sku || '',
+          price: parseFloat(formData.isPrice) || 0,
+          stock: 0,
+          // salePrice: '',
+          attributes: {},
+          variantName: 'Default',
+          hexCode:'',
+          images: [],
+          existingImages: []
+        }];
+      });
     }
   }, [selectedAttributeIds, availableAttributes]);
 
@@ -611,12 +626,14 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
     if (activeAttributes.length === 0) {
       setVariants([{
         sku: formData.sku || '',
-        price: parseFloat(formData.basePrice) || 0,
+        price: parseFloat(formData.isPrice) || 0,
         stock: 0,
         // salePrice: '',
         attributes: {},
         variantName: 'Default',
-        hexCode:''
+        hexCode:'',
+        images: [],
+        existingImages: []
       }]);
       return;
     }
@@ -669,16 +686,19 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
       
       return {
         sku: variantSku,
-        price: parseFloat(formData.basePrice) || 0,
+        price: parseFloat(formData.isPrice) || 0,
         stock: 0,
         // salePrice: '',
         attributes: combo,
         variantName,
+        hexCode: '',
+        images: [],
+        existingImages: []
       };
     });
     
     setVariants(newVariants);
-  }, [attributes, formData.basePrice, formData.brandId, formData.categoryId, formData.productTitle, formData.sku, generateSkuTimeSuffix, variants]);
+  }, [attributes, formData.isPrice, formData.brandId, formData.categoryId, formData.productTitle, formData.sku, generateSkuTimeSuffix, variants]);
 
   // Optimized variant change handler
   const handleVariantChange = useCallback((index, field, value) => {
@@ -709,6 +729,7 @@ export default function ProductForm({ open, onClose, onSuccess, initialData, cat
 
 const buildSkuPayload = ({ variants, attributes, productId }) => {
   return variants.map((variant) => ({
+    ...(variant.id ? { id: variant.id } : {}),
     skuCode: variant.sku,
     price: Number(variant.price) || 0,
     stockQuantity: Number(variant.stock) || 0,
@@ -763,19 +784,19 @@ const buildSkuPayload = ({ variants, attributes, productId }) => {
 
     if (initialData?.id) {
       // UPDATE PRODUCT
-      const res = await catalogApi.updateProduct(
+      await catalogApi.updateProduct(
         initialData.id,
         productPayload
       );
       productId = initialData.id;
     } else {
       // CREATE PRODUCT
-      const res = await catalogApi.createProduct(
+      const created = await catalogApi.createProduct(
         formData.subCategoryId,
         formData.brandId,
         productPayload
       );
-      productId = res?.data?.id;
+      productId = created?.data?.id;
     }
 
     console.log(productId,"pp")
@@ -797,11 +818,15 @@ const buildSkuPayload = ({ variants, attributes, productId }) => {
     /* -------------------------------
        3️⃣ CALL SKU API
     -------------------------------- */
-    const skuResponse = await catalogApi.createBulkSkus(productId, skuPayload);
-    console.log("Created SKUs:", skuResponse.data);
+    const skuResponse = initialData?.id
+      ? await catalogApi.updateBulkSkus(productId, skuPayload)
+      : await catalogApi.createBulkSkus(productId, skuPayload);
+
+    const createdSkus = skuResponse?.data || skuResponse || [];
+    console.log("Bulk SKUs response:", createdSkus);
 
     /* ----------- 3️⃣ MAP SKU-ID WITH VARIANT & UPLOAD IMAGES ------------ */
-    for (const createdSku of skuResponse.data) {
+    for (const createdSku of (Array.isArray(createdSkus) ? createdSkus : [])) {
       const matchingVariant = variants.find(v => v.sku === createdSku.skuCode);
 
       console.log(matchingVariant,'mattt')

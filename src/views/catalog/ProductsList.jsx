@@ -28,7 +28,6 @@ export default function ProductsList() {
   const [selectToViewProduct, setSelectToViewProduct] = useState({})
   const [showProductDetail, setShowProductDetail] = useState();
 
-  console.log(selectedProduct,"kip")
   const fetchProducts = async (categoryId = '', subCategoryId = '', brandId = '') => {
     setLoading(true);
     try {
@@ -101,9 +100,96 @@ export default function ProductsList() {
     setOpenForm(true);
   };
 
-  const handleEdit = (row) => {
+  const handleEdit = async (row) => {
     setSelectedProduct(row);
-    // setOpenForm(true);
+    setOpenForm(true);
+
+    try {
+      const [productRes, skusRes] = await Promise.all([
+        catalogApi.getProductById(row.id).catch(() => null),
+        catalogApi.getSkusByProductId(row.id).catch(() => null)
+      ]);
+
+      const productData = productRes?.data || productRes || row;
+      const skus = skusRes?.data || skusRes || [];
+
+      const mapSkuExistingImages = (sku) => {
+        if (Array.isArray(sku?.imageDtos) && sku.imageDtos.length > 0) {
+          return sku.imageDtos
+            .map((dto) => ({ id: dto.id, url: dto.url, fileName: dto.fileName }))
+            .filter((img) => Boolean(img.url));
+        }
+        if (Array.isArray(sku?.imageUrls) && sku.imageUrls.length > 0) return sku.imageUrls.filter(Boolean);
+        if (Array.isArray(sku?.imageFileNames) && sku.imageFileNames.length > 0) return sku.imageFileNames.filter(Boolean);
+        return [];
+      };
+
+      const skuAttrResults = await Promise.all(
+        skus.map((sku) => catalogApi.getSkuAttributes(sku.id).catch(() => null))
+      );
+
+      const variants = skus.map((sku, index) => {
+        const attrs = skuAttrResults[index]?.data || skuAttrResults[index] || [];
+        const attributesObject = {};
+
+        (Array.isArray(attrs) ? attrs : []).forEach((attrRow) => {
+          const key = attrRow.attributeName || attrRow.name || attrRow.attributeId || attrRow.id;
+          const valueList = Array.isArray(attrRow.values) ? attrRow.values : (attrRow.value ? [attrRow.value] : []);
+          if (key && valueList.length > 0) attributesObject[key] = valueList[0];
+        });
+
+        return {
+          id: sku.id,
+          sku: sku.skuCode || sku.sku || '',
+          price: sku.price ?? 0,
+          stock: sku.stockQuantity ?? 0,
+          hexCode: sku.hexCode || '',
+          attributes: attributesObject,
+          images: [],
+          existingImages: mapSkuExistingImages(sku)
+        };
+      });
+
+      let productAttributes = productData.attributes;
+      if (!Array.isArray(productAttributes) || productAttributes.length === 0) {
+        const attributeMap = new Map();
+        skuAttrResults.forEach((result) => {
+          const attrs = result?.data || result || [];
+          (Array.isArray(attrs) ? attrs : []).forEach((attrRow) => {
+            const attributeId = attrRow.attributeId || attrRow.id;
+            const attributeName = attrRow.attributeName || attrRow.name;
+            const key = attributeId || attributeName;
+            if (!key) return;
+
+            const normalizedValues = Array.isArray(attrRow.values)
+              ? attrRow.values
+              : (attrRow.value ? [attrRow.value] : []);
+
+            const existing = attributeMap.get(key) || {
+              attributeId,
+              attributeName,
+              values: []
+            };
+
+            normalizedValues.forEach((v) => {
+              if (v && !existing.values.includes(v)) existing.values.push(v);
+            });
+
+            attributeMap.set(key, existing);
+          });
+        });
+
+        productAttributes = Array.from(attributeMap.values());
+      }
+
+      setSelectedProduct({
+        ...productData,
+        attributes: productAttributes,
+        variants
+      });
+    } catch (error) {
+      console.error('Failed to load product for edit', error);
+    }
   };
 
   const handleDelete = async (id) => {
@@ -144,9 +230,6 @@ export default function ProductsList() {
     alert("Failed to update status");
   }
 };
-
-  const catName = (id) => categories.find((c) => c.id === id)?.name || '-';
-  const brandName = (id) => brands.find((b) => b.id === id)?.name || '-';
 
   const columns = [
     {
@@ -196,10 +279,10 @@ export default function ProductsList() {
       sortable: false,
       renderCell: (params) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <IconButton size="small" title="Edit" onClick={() => handleEdit(params.row)}>
+          <IconButton size="small" title="Edit" onClick={(e) => { e.stopPropagation(); handleEdit(params.row); }}>
             <EditIcon fontSize="small" />
           </IconButton>
-          <IconButton size="small" title="Delete" onClick={() => handleDelete(params.row.id)}>
+          <IconButton size="small" title="Delete" onClick={(e) => { e.stopPropagation(); handleDelete(params.row.id); }}>
             <DeleteIcon fontSize="small" />
           </IconButton>
         </Box>
@@ -262,7 +345,7 @@ export default function ProductsList() {
       <TableComponent onRowClick={handleShowProductDetails} filteredRows={rows} columns={columns} tableType="simple" isLoading={isLoading} />
       <ProductForm
         open={openForm}
-        onClose={() => setOpenForm(false)}
+        onClose={() => { setOpenForm(false); setSelectedProduct(null); }}
         onSuccess={() => fetchProducts(selectedCategoryId, selectedSubcategoryId, selectedBrandId)}
         initialData={selectedProduct}
         categories={categories}
