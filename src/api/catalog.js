@@ -158,7 +158,7 @@ const catalogApi = {
         return response.data;
     },
     deleteProduct: async (id) => {
-        const response = await axiosServices.delete(`/api/catalog/products/${id}`);
+        const response = await axiosServices.patch(`/api/catalog/products/${id}/is-deleted`, { isDeleted: true });
         return response.data;
     },
 
