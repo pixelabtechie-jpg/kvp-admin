@@ -1,5 +1,5 @@
 import axiosServices from '../utils/axios';
-const backendUrl = 'https://kvptex.pixelabtech.com/service';
+const backendUrl = 'http://localhost:8081/service';
 
 const dashboardApi = {
     getDashboardStats: async () => {

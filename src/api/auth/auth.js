@@ -5,7 +5,7 @@ const authApi = {
     try {
       const response = await axios.post(
         // '/service/oauth/token',
-        'https://kvptex.pixelabtech.com/service/oauth/token',
+        'http://localhost:8081/service/oauth/token',
         new URLSearchParams({
           grant_type: 'password',
           username: username,

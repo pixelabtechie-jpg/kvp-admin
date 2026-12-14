@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const axiosServices = axios.create({
-    baseURL: 'https://kvptex.pixelabtech.com/service',
+    baseURL: 'http://localhost:8081/service',
     headers: {
         'Content-Type': 'application/json'
     }
